@@ -45,6 +45,8 @@
      <Menu x:Name="MainMenu" Background="Transparent" VerticalAlignment="Center">
       <MenuItem Header="文件(_F)">
        <MenuItem x:Name="ReloginButton" Header="重新登录…" Click="Relogin_Click"/>
+       <Separator/>
+       <MenuItem x:Name="ExitMenu" Header="退出(_X)" InputGestureText="Alt+F4" Click="Exit_Click"/>
       </MenuItem>
       <MenuItem Header="编辑(_E)">
        <MenuItem x:Name="UndoMapMenu" Header="撤销上一次数据库操作" InputGestureText="Ctrl+Z" Click="UndoMap_Click" ToolTip="按本账号操作顺序撤销最近 100 次操作；框选、导入和粘贴整组撤销。正在编辑的草稿须先保存或取消。"/>
@@ -100,6 +102,9 @@
        <MenuItem x:Name="LogicalNodeProtectionMenu" Header="显示保护区域" InputGestureText="G" IsCheckable="True" Click="LogicalNodeProtectionMenu_Click" ToolTip="同心虚线正方形，边长为 LN 边长 × 3 − 1；仅作线路规划参考"/>
        <Separator/>
        <MenuItem x:Name="FocusLogicalNodeMenu" Header="定位选中的逻辑节点" Click="FocusLogicalNode_Click"/>
+       <MenuItem x:Name="LocateMapMenu" Header="按 LN 编码 / 坐标定位…" Click="LocateMap_Click"/>
+       <MenuItem x:Name="ShowPathMenu" Header="显示计算路径…" Click="ShowPath_Click"/>
+       <MenuItem Header="清除路径高亮" Click="ClearPath_Click"/>
       </MenuItem>
       <MenuItem Header="视图(_V)">
        <MenuItem x:Name="ToolbarMenu" Header="显示工具栏" InputGestureText="Ctrl + F1" IsCheckable="True" IsChecked="True" Click="TogglePanel_Click"/>
@@ -117,6 +122,9 @@
        <MenuItem Header="查看全部线路" Click="FitView_Click"/>
        <Separator/>
        <MenuItem Header="刷新线路" InputGestureText="F2" Click="RefreshLines_Click"/>
+      </MenuItem>
+      <MenuItem Header="语言模型(_M)">
+       <MenuItem Header="从文章中提取命题…" Click="LanguageModel_Click"/>
       </MenuItem>
       <MenuItem Header="帮助(_H)">
        <MenuItem Header="快捷键与操作说明…" InputGestureText="F1" Click="Shortcuts_Click"/>
@@ -139,6 +147,7 @@
          <Button x:Name="AdditionEndButton" Content="末端加点  5" Click="AdditionEnd_Click" ToolTip="5：切换前端 / 末端加点；移动鼠标，A 连续添加，F6 校验保存"/>
          <Button x:Name="EditNodeButton" Content="编辑节点  E" Click="EditNode_Click" ToolTip="绘制/编辑时，E 选最近节点，移动鼠标后 E / Enter 确认最近合法整数位置，Esc 取消；F6 最终保存"/>
          <Button x:Name="RemoveNodeButton" Content="删除节点  R" Click="RemoveNode_Click" ToolTip="绘制/编辑时，R 或 Delete 删除鼠标最近的节点；删除后须保持八方向，F6 再校验整条线路"/>
+         <Button x:Name="CleanEmptyLinesButton" Content="清理空线路" Click="CleanEmptyLines_Click" ToolTip="需要 EditAllRoad 权限：清理全图零个或一个节点的线路，包括锁定的空线路；保留至少两个节点的线路。请先保存或取消当前绘图。清理不支持 Ctrl+Z 撤销。"/>
         </WrapPanel>
         <TextBlock Text="A 加点 · 5 切换前/后端 · T 插点 · R 删点 · E 改点（再次 E / Enter 确认，Esc 取消）" Style="{StaticResource Hint}"/>
        </StackPanel>
@@ -198,6 +207,9 @@
          <Button x:Name="EditLogicalNodeButton" Content="编辑  E" Click="EditLogicalNode_Click" ToolTip="7 选择 LN，E 编辑值、逻辑语言和说明；也可双击节点或文字打开编辑窗口"/>
          <Button Content="计算关联  J" Click="CalculateLogicalNodes_Click" ToolTip="J：后台逐个 LN 提交位置计算；期间各用户可新增、编辑、框选移动和导入"/>
          <Button Content="刷新  F4" Click="RefreshLogicalNodes_Click"/>
+         <Button x:Name="LocateMapButton" Content="定位…" Click="LocateMap_Click" ToolTip="输入 LN 编码或 X、Y 坐标，平滑移动地图到目标位置；保留当前缩放"/>
+         <Button x:Name="ShowPathButton" Content="显示路径…" Click="ShowPath_Click" ToolTip="加载计算结果，选择起终点的线路关联位置，高亮实际路径"/>
+         <Button x:Name="ClearPathButton" Content="清除路径" Click="ClearPath_Click"/>
         </WrapPanel>
         <CheckBox x:Name="LogicalNodeProtectionToggle" Content="显示保护区域  G" Margin="0,0,0,6" Checked="LogicalNodeProtectionToggle_Changed" Unchecked="LogicalNodeProtectionToggle_Changed" ToolTip="默认隐藏。外围虚线正方形与 LN 同心，边长 = LN 边长 × 3 − 1；仅供规划线路，不限制通行或编辑"/>
         <TextBlock Text="F5 选边长 → A / 左键连续新增 · Esc 结束 · 18 为唯一开始" Style="{StaticResource Hint}"/>
@@ -217,6 +229,8 @@
     <TextBlock x:Name="CrossCalculationStatus" Foreground="#3478C8" Visibility="Collapsed" Margin="0,0,0,4" TextWrapping="Wrap"/>
     <TextBlock x:Name="LogicalNodeCalculationStatus" Foreground="#3478C8" Visibility="Collapsed" Margin="0,0,0,4" TextWrapping="Wrap"/>
     <TextBlock x:Name="ViewStatus" Foreground="#475467" FontFamily="Consolas, Microsoft YaHei" TextTrimming="CharacterEllipsis"/>
+    <TextBlock x:Name="PathStatus" Foreground="#C2410C" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,4,0,0"/>
+    <TextBlock x:Name="ModelStatus" Foreground="#667085" TextWrapping="Wrap"/>
    </StackPanel>
   </Border>
  </Grid>

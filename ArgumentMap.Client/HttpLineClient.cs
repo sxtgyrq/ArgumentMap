@@ -4,8 +4,9 @@ using ArgumentMap.Contracts;
 
 namespace ArgumentMap.Client;
 
-public sealed class HttpLineClient(HttpClient client, LoginSession session) : ILineClient, ICrossClient, ILinePropertiesClient, ILineDirectionClient, ILogicalNodeClient, ILogicalNodeStepClient, ILogicalNodeMoveClient, ILogicalNodeLogicClient, ILineTopologyClient, ILineNodeEditClient, IMapAreaMoveClient, IFlowDiagramClient, ILinePasteClient, IMapAreaPasteClient, IMapUndoClient, ILogicalNodeOperandClient, ILogicalNodeConnectionClient, ILogicalNodeInstanceCreationClient
+public sealed class HttpLineClient(HttpClient client, LoginSession session) : IEmptyLineCleanupClient, ILineClient, ICrossClient, ILinePropertiesClient, ILineDirectionClient, ILogicalNodeClient, ILogicalNodeStepClient, ILogicalNodeMoveClient, ILogicalNodeLogicClient, ILineTopologyClient, ILineNodeEditClient, IMapAreaMoveClient, IFlowDiagramClient, ILinePasteClient, IMapAreaPasteClient, IMapUndoClient, ILogicalNodeOperandClient, ILogicalNodeConnectionClient, ILogicalNodeInstanceCreationClient
 {
+    public Task<ServiceResult<EmptyLineCleanupResult>> CleanEmptyLinesAsync() => Post<SessionRequest, EmptyLineCleanupResult>("CleanEmptyLines", new(Session.UserName, Session.LoginCode));
     private string? pendingUndoRequest;
     public Task<ServiceResult<LogicalNodeConnectionPlan>> PreviewLogicalNodeConnectionAsync(LogicalNodeConnectionAnchor source,LogicalNodeConnectionAnchor target,LogicalNodeConnectionKind kind=LogicalNodeConnectionKind.Direct)=>
         Post<PreviewLogicalNodeConnectionRequest,LogicalNodeConnectionPlan>("PreviewLogicalNodeConnection",new(Session.UserName,source,target,Session.LoginCode,kind));

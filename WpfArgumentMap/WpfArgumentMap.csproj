@@ -10,12 +10,15 @@
 
   <ItemGroup>
     <None Update="clientsettings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="modelsettings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <ProjectReference Include="../ArgumentMap.AI/ArgumentMap.AI.csproj"/>
     <EmbeddedResource Include="Examples/equipment-diagnosis.flow.json"/>
     <EmbeddedResource Include="Examples/connected-branch.flow.json" LogicalName="WpfArgumentMap.ConnectedBranchExample.json" />
     <EmbeddedResource Include="Examples/flow-diagram-task-template.txt" LogicalName="WpfArgumentMap.FlowDiagramTaskTemplate.txt" />
     <EmbeddedResource Include="../FlowDiagramLanguage.md" LogicalName="WpfArgumentMap.FlowDiagramLanguage.md" />
     <ProjectReference Include="../ArgumentMap.Client/ArgumentMap.Client.csproj"/>
     <ProjectReference Include="../ArgumentMap.Rules/ArgumentMap.Rules.csproj"/>
+    <ProjectReference Include="../ArgumentMap.CudaObj/ArgumentMap.CudaObj.csproj"/>
   </ItemGroup>
 
   <!-- Upgrade an existing developer output without shipping the former embedded host or secrets.

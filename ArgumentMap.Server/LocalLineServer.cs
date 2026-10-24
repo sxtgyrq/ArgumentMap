@@ -114,6 +114,8 @@ public sealed class LocalLineServer : IAsyncDisposable
             (scope,name)=>new MapAreaMoveService(scope).Move(request with{Owner=name}), edit: "框选移动"));
         app.MapPost("/DeleteMapArea",(DeleteMapAreaRequest request)=>Authorized(request.Owner,request.LoginCode,
             (scope,name)=>new MapAreaMoveService(scope).Delete(request with{Owner=name}), edit: "删除框选对象"));
+        app.MapPost("/CleanEmptyLines", (SessionRequest request) => Authorized(request.UserName, request.LoginCode,
+            (scope, name) => new EmptyLineCleanupService(scope).Clean(name)));
         app.MapPost("/RemoveLine", (DeleteLineRequest request) => Authorized(request.Owner, request.LoginCode,
             (scope, name) => new LineSaveService(scope).Delete(request with { Owner = name }), edit: "删除线路"));
         app.MapPost("/GetLineDetail", (LineAccessRequest request) => Authorized(request.Owner, request.LoginCode,

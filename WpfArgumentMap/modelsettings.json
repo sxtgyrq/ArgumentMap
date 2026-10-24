@@ -1,0 +1,13 @@
+{
+  "BaseUrl": "http://127.0.0.1:8081/v1/",
+  "Model": "argumentmap-local",
+  "AutoStart": true,
+  "ExecutablePath": "E:\\project\\whoreAssitant\\sxtgyrq\\whoreAssitant\\model2\\llama\\llama-server.exe",
+  "ModelPath": "E:\\project\\whoreAssitant\\sxtgyrq\\whoreAssitant\\model2\\huihui\\Huihui-Qwen3.5-4B-abliterated.Q4_K_M.gguf",
+  "Arguments": ["--model", "{modelPath}", "--host", "127.0.0.1", "--port", "{port}", "--alias", "{alias}", "--ctx-size", "8192", "--parallel", "1", "--gpu-layers", "auto", "--no-webui", "--log-file", "{logFile}"],
+  "JsonResponseFormat": true,
+  "DisableThinking": true,
+  "StartupTimeoutSeconds": 180,
+  "RequestTimeoutSeconds": 180,
+  "MaxOutputTokens": 2048
+}

@@ -96,7 +96,7 @@ public sealed partial class CoordinateMapView : FrameworkElement
     public string? CrossExitLineCode => crossEditor.ExitLineCode;
     public string EditingStatus => IsConnectingNodes ? "LN 连接" : IsPastingArea ? "整组粘贴" : IsPastingLine ? "粘贴线路" : IsFlowDiagramImportActive ? "导入流程图" : IsAreaMoveMode ? "框选移动" : IsMovingLogicalNode ? "LN 移动模式" : logicalNodes.IsActive ? logicalNodes.Mode == LogicalNodeMode.Selecting ? "LN 选择模式" : "LN 模式" : crossEditor.IsSelecting ? "交点选择模式" : editor.ModeText;
     public string OperationMessage => IsConnectingNodes ? connectionMessage : flowImportAction || IsFlowDiagramImportActive ? flowImportMessage : areaMoveAction || IsAreaMoveMode ? areaMove.Message : logicalNodeAction || logicalNodes.IsActive ? logicalNodes.Message : crossAction ? crossEditor.Message : editor.Message;
-    public bool IsSaving => connectionBusy || undoBusy || editor.IsBusy || crossEditor.IsBusy || logicalNodes.IsBusy || areaMove.IsBusy || IsFlowDiagramImportBusy || linePasteBusy || areaPasteBusy;
+    public bool IsSaving => cleanupBusy || connectionBusy || undoBusy || editor.IsBusy || crossEditor.IsBusy || logicalNodes.IsBusy || areaMove.IsBusy || IsFlowDiagramImportBusy || linePasteBusy || areaPasteBusy;
     public bool IsCalculatingCrosses=>crossEditor.IsCalculating;
     public string CrossCalculationMessage=>crossEditor.CalculationMessage;
     internal void StopCrossCalculation()=>crossEditor.CancelCalculation();
@@ -111,10 +111,12 @@ public sealed partial class CoordinateMapView : FrameworkElement
         Focusable = true;
         ClipToBounds = true;
         Cursor = Cursors.Cross;
+        Unloaded += (_, _) => StopMapNavigation();
     }
 
     public void ResetView()
     {
+        StopMapNavigation();
         fitToWindow = false;
         viewport.Reset();
         Refresh();
@@ -122,6 +124,7 @@ public sealed partial class CoordinateMapView : FrameworkElement
 
     public void FitView()
     {
+        StopMapNavigation();
         fitToWindow = true;
         viewport.Reset(fit: true);
         Refresh();
@@ -139,6 +142,7 @@ public sealed partial class CoordinateMapView : FrameworkElement
         linePasteClient=client as ILinePasteClient;
         areaPasteClient=client as IMapAreaPasteClient;
         undoClient=client as IMapUndoClient;
+        cleanupClient=client as IEmptyLineCleanupClient;
         connectionClient=client as ILogicalNodeConnectionClient;
     }
     public bool BeginAreaMove()
@@ -207,6 +211,7 @@ public sealed partial class CoordinateMapView : FrameworkElement
     }
     private bool PendingMapOperation()
     {
+        if(IsPickingPathProjection){RouteStatus=pickInstruction;Refresh();return true;}
         if(IsConnectingNodes){connectionMessage="正在连接两个 LN：Enter / F6 确认预览，Esc 取消后再进行其他编辑。";Refresh();return true;}
         if(IsPastingArea){ClipboardNotice("正在整组粘贴：左键 / Enter 按新增保存，Esc 取消后再进行其他编辑。");return true;}
         if(IsPastingLine){ClipboardNotice("正在粘贴线路：左键校验并保存，Esc 取消后再进行其他编辑。");return true;}
@@ -221,6 +226,7 @@ public sealed partial class CoordinateMapView : FrameworkElement
             PendingMapOperation() || PendingLogicalNodeMove())return false;
         if(!double.IsFinite(center.X)||!double.IsFinite(center.Y)||center.X<0||center.X>500000||center.Y<0||center.Y>500000)return false;
         if(refreshedNode is not null&&(refreshedNode.Code!=code||(double)refreshedNode.X!=center.X||(double)refreshedNode.Y!=center.Y))return false;
+        StopMapNavigation();
         editor.Cancel();crossEditor.LeaveSelection();crossAction=false;logicalNodeAction=true;
         if(refreshedNode is not null)logicalNodes.ReplaceNodes(logicalNodes.Nodes.Where(n=>n.Code!=code).Append(refreshedNode).ToArray());
         logicalNodes.Leave();logicalNodes.Select(code);
@@ -234,6 +240,7 @@ public sealed partial class CoordinateMapView : FrameworkElement
         var selectedCodes=codes?.ToHashSet() ?? (logicalNodes.Selected is {} selected ? new HashSet<string>{selected.Code} : []);
         var nodes=logicalNodes.Nodes.Where(n=>selectedCodes.Contains(n.Code)).ToArray();
         if(nodes.Length==0){logicalNodes.Notify("先按 7 选择一个逻辑节点，再定位。F4 刷新节点。");logicalNodeAction=true;Refresh();return false;}
+        StopMapNavigation();
         fitToWindow=false;
         viewport.FitBounds(new Rect(new Point((double)nodes.Min(n=>n.Left)-18,(double)nodes.Min(n=>n.Bottom)-18),
             new Point((double)nodes.Max(n=>n.Right)+68,(double)nodes.Max(n=>n.Top)+20)));
@@ -245,6 +252,7 @@ public sealed partial class CoordinateMapView : FrameworkElement
     public Task<bool> RefreshLinesAsync() => RunCommandAsync(editor.RefreshLinesAsync);
     public void CancelEditing()
     {
+        if(IsPickingPathProjection){CancelPathProjectionPick();return;}
         if(IsConnectingNodes){CancelLogicalNodeConnection();return;}
         if (IsSaving) return;
         if(IsPastingArea){CancelAreaPaste();return;}
@@ -556,6 +564,13 @@ public sealed partial class CoordinateMapView : FrameworkElement
 
     public async Task<bool> HandleEditorKeyAsync(Key key, bool skipCrossReload = false)
     {
+        if (IsPickingPathProjection && IsEditorKey(key))
+        {
+            if (key == Key.Escape) CancelPathProjectionPick();
+            return true;
+        }
+        if (IsNavigating && key == Key.Escape) { StopMapNavigation(); Refresh(); return true; }
+        if (IsNavigating && IsEditorKey(key)) StopMapNavigation();
         // View-only filters stay usable while drawing, moving or previewing an import.
         switch(key)
         {
@@ -675,6 +690,7 @@ public sealed partial class CoordinateMapView : FrameworkElement
 
     private void Zoom(double factor, Point anchor)
     {
+        StopMapNavigation();
         fitToWindow = false;
         viewport.Zoom(factor, anchor);
         Refresh();
@@ -697,8 +713,11 @@ public sealed partial class CoordinateMapView : FrameworkElement
 
     private void Refresh()
     {
+        CheckDisplayedRoute();
+        CheckPathProjectionPick();
+        if (IsNavigating && LocationBlockedReason is not null) StopMapNavigation();
         PointerPosition = null;
-        if (lastPointer.HasValue && Plot.Contains(lastPointer.Value))
+        if (!IsNavigating && lastPointer.HasValue && Plot.Contains(lastPointer.Value))
         {
             var world = viewport.ScreenToWorld(RelativeToPlot(lastPointer.Value));
             if (world.X >= 0 && world.X <= CoordinateViewport.WorldSize &&
@@ -707,7 +726,7 @@ public sealed partial class CoordinateMapView : FrameworkElement
         }
         if (PointerPosition is { } pointer) lastLogicalNodePointer = pointer;
         // Keep the hovered selection when the pointer leaves for the toolbar's Edit/Delete actions.
-        if (lastPointer.HasValue)
+        if (!IsNavigating && lastPointer.HasValue)
         {
             editor.SelectClosest(PointerPosition, 10 / Scale);
             crossEditor.SelectClosest(PointerPosition, 12 / Scale);
@@ -721,8 +740,15 @@ public sealed partial class CoordinateMapView : FrameworkElement
     {
         base.OnMouseDown(e);
         if (e.ChangedButton != MouseButton.Left || !Plot.Contains(e.GetPosition(this))) return;
+        StopMapNavigation();
         Focus();
         lastPointer = e.GetPosition(this);
+        if (IsPickingPathProjection)
+        {
+            e.Handled = true;
+            BeginPathProjectionGesture(lastPointer.Value);
+            return;
+        }
         if(IsConnectingNodes){e.Handled=true;if(!IsSaving)PickConnectionPoint(viewport.ScreenToWorld(RelativeToPlot(e.GetPosition(this))));return;}
         if(IsPastingArea){e.Handled=true;if(!IsSaving)await PlacePastedAreaAsync(viewport.ScreenToWorld(RelativeToPlot(e.GetPosition(this))));return;}
         if(IsPastingLine){e.Handled=true;if(!IsSaving)await PlacePastedLineAsync(viewport.ScreenToWorld(RelativeToPlot(e.GetPosition(this))));return;}
@@ -752,6 +778,7 @@ public sealed partial class CoordinateMapView : FrameworkElement
         base.OnMouseMove(e);
         var current = e.GetPosition(this);
         lastPointer = current;
+        MovePathProjectionGesture(current);
         if(areaBoxStart.HasValue){UpdateAreaSelection(current);return;}
         if (dragPosition.HasValue)
         {
@@ -765,6 +792,11 @@ public sealed partial class CoordinateMapView : FrameworkElement
     protected override async void OnMouseUp(MouseButtonEventArgs e)
     {
         base.OnMouseUp(e);
+        if (e.ChangedButton == MouseButton.Left && EndPathProjectionGesture(e.GetPosition(this)))
+        {
+            e.Handled = true;
+            return;
+        }
         if(e.ChangedButton==MouseButton.Left && areaBoxStart.HasValue)
         {
             e.Handled=true;await CompleteAreaSelectionAsync(e.GetPosition(this));return;
@@ -778,6 +810,7 @@ public sealed partial class CoordinateMapView : FrameworkElement
     {
         base.OnLostMouseCapture(e);
         dragPosition = null;
+        projectionMouseDown = null;
         if(areaBoxStart.HasValue){areaBoxStart=areaBoxEnd=null;areaMove.Notify("框选已中断，请重新拖出矩形。");Refresh();}
         Cursor = Cursors.Cross;
     }
@@ -808,7 +841,7 @@ public sealed partial class CoordinateMapView : FrameworkElement
             case Key.OemPlus: ZoomAtCenter(1.25); break;
             case Key.Subtract:
             case Key.OemMinus: ZoomAtCenter(1 / 1.25); break;
-            case Key.Escape: ReleaseMouseCapture(); break;
+            case Key.Escape: CancelPathProjectionPick(); StopMapNavigation(); ReleaseMouseCapture(); break;
             default: return;
         }
         e.Handled = true;
@@ -841,12 +874,16 @@ public sealed partial class CoordinateMapView : FrameworkElement
         DrawLogicalNodes(dc, plot);
         DrawLines(dc, plot);
         DrawCrosses(dc, plot);
+        DrawCalculatedRoute(dc);
         DrawLogicalNodeLabels(dc,plot);
+        DrawRouteEndpoints(dc);
+        DrawPathProjectionChoices(dc);
         DrawAreaMove(dc);
         DrawFlowDiagramPreview(dc);
         DrawLinePastePreview(dc);
         DrawAreaPastePreview(dc);
         DrawLogicalNodeConnection(dc);
+        DrawLocationMarker(dc);
         dc.Pop();
 
         dc.DrawRectangle(RulerBrush, null, new Rect(0, 0, ActualWidth, RulerHeight));

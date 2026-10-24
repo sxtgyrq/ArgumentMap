@@ -2,14 +2,21 @@ param(
     [ValidateSet('All', 'Server', 'Client')]
     [string]$Target = 'All',
     [string]$SettingsPath = $env:ARGUMENTMAP_MYSQL_CONFIG,
+    [string]$ModelSettingsPath = $env:ARGUMENTMAP_MODEL_CONFIG,
     [ValidateRange(1, 65535)]
     [int]$Port = 61011,
     [ValidateRange(1, 3600)]
-    [int]$StartupTimeoutSeconds = 120
+    [int]$StartupTimeoutSeconds = 120,
+    [switch]$ShowServerConsole
 )
 
 $ErrorActionPreference = 'Stop'
 $taskRoot = $PSScriptRoot
+if ($Target -ne 'Server') {
+    if (-not $ModelSettingsPath) { $ModelSettingsPath = Join-Path $taskRoot 'WpfArgumentMap\modelsettings.json' }
+    # A missing/invalid model file is reported by WPF without blocking map startup.
+    $env:ARGUMENTMAP_MODEL_CONFIG = [System.IO.Path]::GetFullPath($ModelSettingsPath)
+}
 if (-not $SettingsPath) {
     $SettingsPath = Join-Path $taskRoot 'ArgumentMap.Server\appsettings.Local.json'
 }
@@ -60,19 +67,33 @@ if ($Target -eq 'Client') {
     return
 }
 
-$serverProcess = Start-Process -FilePath $serverExe -WorkingDirectory $taskRoot `
-    -ArgumentList @('--urls', "http://0.0.0.0:$Port", '--settings', ('"' + $SettingsPath + '"')) `
-    -WindowStyle Hidden -RedirectStandardOutput $outputLog -RedirectStandardError $errorLog -PassThru
-Write-Host "Starting Server (PID $($serverProcess.Id)). Logs: $logDirectory"
+$serverStart = @{
+    FilePath = $serverExe
+    WorkingDirectory = $taskRoot
+    ArgumentList = @('--urls', "http://0.0.0.0:$Port", '--settings', ('"' + $SettingsPath + '"'))
+    PassThru = $true
+}
+if ($ShowServerConsole) {
+    # Keep stdout/stderr attached to the visible Server console.
+    $serverStart.WindowStyle = 'Normal'
+    $serverDiagnostics = 'See the Server console.'
+} else {
+    $serverStart.WindowStyle = 'Hidden'
+    $serverStart.RedirectStandardOutput = $outputLog
+    $serverStart.RedirectStandardError = $errorLog
+    $serverDiagnostics = "See $errorLog and $outputLog"
+}
+$serverProcess = Start-Process @serverStart
+Write-Host "Starting Server (PID $($serverProcess.Id)). $serverDiagnostics"
 $timer = [Diagnostics.Stopwatch]::StartNew()
 while ($true) {
     $serverProcess.Refresh()
     if ($serverProcess.HasExited) {
-        throw "Server exited with code $($serverProcess.ExitCode). See $errorLog and $outputLog"
+        throw "Server exited with code $($serverProcess.ExitCode). $serverDiagnostics"
     }
     if (Test-ServerPort) { break }
     if ($timer.Elapsed.TotalSeconds -ge $StartupTimeoutSeconds) {
-        throw "Server startup timed out. PID $($serverProcess.Id) is still running; inspect $errorLog and $outputLog. WPF was not started."
+        throw "Server startup timed out. PID $($serverProcess.Id) is still running. $serverDiagnostics WPF was not started."
     }
     Start-Sleep -Milliseconds 300
 }

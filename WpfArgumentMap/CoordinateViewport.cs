@@ -52,7 +52,7 @@ internal sealed class CoordinateViewport
         SetCenter(new(bounds.Left+bounds.Width/2,bounds.Top+bounds.Height/2));
     }
 
-    private void SetCenter(Point center) => Center = new Point(
+    internal void SetCenter(Point center) => Center = new Point(
         Math.Clamp(center.X, 0, WorldSize), Math.Clamp(center.Y, 0, WorldSize));
 
     // Keep labels readable while changing intervals in a predictable 1, 2, 5 sequence.

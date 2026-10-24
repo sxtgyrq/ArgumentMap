@@ -173,6 +173,12 @@ public partial class MainWindow : Window
     private async void NewLogicalNode_Click(object sender, RoutedEventArgs e) { await MapView.AddLogicalNodeAsync(); MapView.Focus(); }
     private void SelectLogicalNode_Click(object sender, RoutedEventArgs e) { MapView.ToggleLogicalNodeSelection(); MapView.Focus(); }
     private void EditLogicalNode_Click(object sender, RoutedEventArgs e) => MapView.RequestLogicalNodeEdit();
+    private void LocateMap_Click(object sender, RoutedEventArgs e)
+    {
+        MapView.StopMapNavigation();
+        new MapLocateWindow(MapView.NavigateToLocation) { Owner = this }.ShowDialog();
+        MapView.Focus();
+    }
     private async void RefreshLogicalNodes_Click(object sender, RoutedEventArgs e) { await MapView.RefreshLogicalNodesAsync(); MapView.Focus(); }
     private void FocusLogicalNode_Click(object sender,RoutedEventArgs e)
     {
@@ -187,6 +193,8 @@ public partial class MainWindow : Window
         await MapView.CalculateLogicalNodesAsync();
     }
 
+    private void Exit_Click(object sender, RoutedEventArgs e) => Close();
+
     private async void Relogin_Click(object sender, RoutedEventArgs e)
     {
         if (MapView.IsSaving || signedClient is null || loginClient is null) return;
@@ -199,6 +207,8 @@ public partial class MainWindow : Window
 
     private void UpdateStatus()
     {
+        PathStatus.Text = MapView.RouteStatus;
+        PathStatus.Visibility = string.IsNullOrEmpty(MapView.RouteStatus) ? Visibility.Collapsed : Visibility.Visible;
         var center = MapView.Center;
         var pointer = MapView.PointerPosition;
         var pointerText = pointer.HasValue ? $"鼠标 ({pointer.Value.X:N2}, {pointer.Value.Y:N2})" : "鼠标 —";
@@ -284,6 +294,7 @@ public partial class MainWindow : Window
     private async void RefreshLines_Click(object sender, RoutedEventArgs e) { await MapView.RefreshLinesAsync(); MapView.Focus(); }
     private async void AdditionEnd_Click(object sender, RoutedEventArgs e) { await MapView.HandleEditorKeyAsync(Key.D5); MapView.Focus(); }
     private async void EditNode_Click(object sender,RoutedEventArgs e){await MapView.EditLineNodeAsync();MapView.Focus();}
+    private async void CleanEmptyLines_Click(object sender,RoutedEventArgs e){await MapView.CleanEmptyLinesAsync();MapView.Focus();}
     private async void RemoveNode_Click(object sender,RoutedEventArgs e){await MapView.RemoveLineNodeAsync();MapView.Focus();}
     private async void CycleCross_Click(object sender, RoutedEventArgs e) { await MapView.HandleEditorKeyAsync(Key.Tab); MapView.Focus(); }
 
@@ -388,6 +399,12 @@ public partial class MainWindow : Window
     private async void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         var key = e.Key == Key.ImeProcessed ? e.ImeProcessedKey : e.Key;
+        if (MapView.IsPickingPathProjection && (CoordinateMapView.IsEditorKey(key) || Keyboard.Modifiers.HasFlag(ModifierKeys.Control)))
+        {
+            if (key == Key.Escape) MapView.CancelPathProjectionPick();
+            e.Handled = true;
+            return;
+        }
         if (key == Key.G && Keyboard.Modifiers == ModifierKeys.None)
         { e.Handled = HandleLogicalNodeProtectionShortcut(key, Keyboard.Modifiers, e.IsRepeat, Keyboard.FocusedElement); return; }
         if(HandleUndoShortcut(key,Keyboard.Modifiers,e.IsRepeat,Keyboard.FocusedElement)){e.Handled=true;return;}

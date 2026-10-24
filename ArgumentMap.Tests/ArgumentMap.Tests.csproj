@@ -20,5 +20,7 @@
     <ProjectReference Include="../WpfArgumentMap/WpfArgumentMap.csproj"/>
     <Compile Include="../tools/EquipmentDiagramData.cs" Link="Fixtures/EquipmentDiagramData.cs"/>
     <ProjectReference Include="../ArgumentMap.Server/ArgumentMap.Server.csproj" />
+    <ProjectReference Include="../ArgumentMap.Export/ArgumentMap.Export.csproj" />
+    <ProjectReference Include="../ArgumentMap.CudaObj/ArgumentMap.CudaObj.csproj" />
   </ItemGroup>
 </Project>

@@ -11,16 +11,18 @@ public partial class App : Application
     private HttpClient? httpClient;
     private HttpLoginClient? loginClient;
     private HttpLineClient? lineClient;
+    public LanguageModelSession LanguageModel { get; } = new();
 
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        _ = LanguageModel.StartAsync();
         try
         {
             var path = Path.Combine(AppContext.BaseDirectory,"clientsettings.json");
             var settings = ClientConnectionSettings.Load(path);
-            // The editor never starts a server or loads database settings.
+            // The editor does not start the map Server or load database settings.
             var login = new LoginWindow(null, serverUrl: settings.ServerUrl, connect: ConnectAndLoginAsync);
             if (login.ShowDialog() != true || login.Session is null || httpClient is null || loginClient is null)
             { Shutdown(); return; }
@@ -29,6 +31,7 @@ public partial class App : Application
             { /* Read-only installation: the address remains editable at the next login. */ }
             lineClient = new HttpLineClient(httpClient, login.Session);
             var window = new MainWindow(lineClient, loginClient);
+            window.AttachLanguageModel(LanguageModel);
             MainWindow = window;
             ShutdownMode = ShutdownMode.OnMainWindowClose;
             window.Show();
@@ -56,6 +59,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        LanguageModel.Dispose();
         if (lineClient is not null && loginClient is not null)
             loginClient.LogoutAsync(lineClient.Session).GetAwaiter().GetResult();
         httpClient?.Dispose();

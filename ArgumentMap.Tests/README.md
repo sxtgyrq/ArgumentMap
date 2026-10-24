@@ -1,5 +1,7 @@
 # Argument Map 测试
 
+地图定位：LN 面板的“定位…”支持完整 LN 编码（不区分大小写，使用当前地图快照；找不到时提示 F4 刷新）或 X、Y 坐标（0–500000，支持小数）。地图用 900ms 缓入缓出平移到目标，保持缩放；拖动、滚轮、Esc 或新的视图操作可中断。MapLocationNavigationTests / MapLocateWindowRenderingTests 覆盖输入校验、区域设置、中间帧与精确终点、目标选择保持、重复定位、中断、草稿保护、真实 Rendering/卸载清理，以及工具栏、菜单、Enter/Esc 和弹窗渲染。截图在 `.artifacts/renders/map-locate-*.png`。定位不写入数据库。
+
 Cross 整数坐标（架构 38）：CrossIntegerClientTests 检查 HTTP Cross、框选、移动、删除、Flow 预览/导入、线路/区域粘贴、撤销及连接结果，拒绝 X2 或 Y2 为奇数的旧 Cross，保留偶数二倍坐标协议且不取整。CrossVisibilityTests 检查旧半整数 Cross 不进入缓存、刷新/K 后列表、U 点选及地图/导入预览标记，同时整数 Cross 仍可选择显示。MapAreaPasteUiTests 检查含半整数 Cross 的旧整组剪贴板明确拒绝并要求重新框选，不删除其关系、不误入单节点粘贴、不写地图。LN 中心与逻辑位置的半整数规则保持原样。迁移、核心几何及连接回归另见对应测试。
 
 IntegerCrossTests 将整数点索引与独立解析求交结果逐项对照，覆盖 120 组随机八向线路、端点、折点、自交、超长地图回退，以及插入节点/反转后五种 Cross 设置复用和事务内形状变更后的缓存失效。临时枚举点不写入 LineNodes；同一事务的 K 与几何检查共享结果。超过 200 万点条目时使用精确整数求交回退，避免长线路造成过量内存分配。LogicalNodeIntegerCrossConnectionTests 与 GoTo/Find 回归覆盖最近投影为半整数时的整数最短接入、半整数交叉无换路能力、其他新交点 O、后续 K 和撤销。
@@ -188,3 +190,23 @@ LogicalNodeNegationTests 覆盖 ¬ 的单节点及区域复制粘贴、编辑、
 LN8 NOT 占位逻辑（架构 37）：LogicalNodeRelationLogicTests 覆盖 value=¬ 时固定生成 ¬(?)，旧 Flow 的 logic=¬ 兼容归一化、新格式原样接受、具体操作数拒绝；LogicalNodeClipboardTests 覆盖旧单节点副本归一化后只输出新格式，以及非法表达式拒绝。LogicalNodeNegationTests 补充 DAL 对旧裸符号和具体操作数的拒绝及整笔回滚，现有编辑重开、复制、区域粘贴、撤销和渲染同步校验新格式。
 
 LogicalNodeNegationLogicMySqlTests 使用隔离 GUID 库验证真实 v36 格式升级至 v37：当前 NOT 和撤销快照同时规范、版本只增加一次、各阶段失败重试，以及缺失位置表时的正常恢复和中断续跑。迁移后仍可撤销旧 NOT 的删除或改值操作，恢复出的逻辑语言为 ¬(?)。
+## Cross 起点前置检查
+
+
+`CudaPathTests.CrossStartPreflight.cs` 按当前线路匹配 RoadCode1/2 确定入口，覆盖两侧起点、线路行驶方向与全部 Cross 状态的组合，只报告可沿线路到达且允许换出的 (0,0) 入口；真实导出夹具验证两种 RoadCode 排列下单向起点作出口不误报，旧算法确实能从另一条线路换入。另覆盖内部节点不误报、诊断清单与旧 road 格式兼容、损坏清单拒绝读取、旧导出入口检查、真实 CLI 退出码，以及失败前不运行连通性/solver且不改输入与旧结果。延伸入口线路起点的修正夹具验证原连通性算法仍可通过。
+
+## GPU 旧版剩余耗时传播
+
+`CudaPathTests.LegacyPropagation.cs` 验证旧 PathCal 的前后行驶与 Cross 1/2/3 方向、同时到达的分阶段提交，以及实际 GPU 对独立全对最短路校验。`CudaPathTests.Batching.cs` 验证批量输入、行排序、末批、不同批量结果一致、批内溢出后恢复。运行根目录 `Test-CudaPaths.ps1` 执行完整分组测试。
+
+根目录 `Test-LegacyGpu.ps1 -Sanitizers` 将未改动的旧 MCal.cu 与新内核编译成隔离测试 EXE，比较合成夹具结果并运行显存、竞争、同步、初始化检查。生产程序不引用旧源码或旧 DLL。具体对照范围、适配差异、测试计数与报告路径见 `ArgumentMap.CudaObj/README.md`。
+
+## WPF 路径结果还原
+
+`CudaPathTests.RouteOutput.cs` 使用实际 GPU 输出，通过独立 JSON 前驱解码器和生产 `CalculatedPaths` 同时核对折点、反向路线及同 LN 的不同线路位置。`CudaPathTests.PathDisplay.cs` 实际点击主窗口入口，加载临时结果、选择/交换起终点、绘制方向高亮和清除；客户端桩禁止写操作。另覆盖文件损坏、错误算法标识、混用快照、前驱环、错起点和索引，以及线路/Cross/LN 修改后的过期拦截与编辑草稿保留。WPF 异步加载测试在 Dispatcher 上调用并泵送消息。
+
+2026-11-02 完整分组测试 232 项通过（56 Unit、83 Integration、36 Cuda、57 Export），另有定位、渲染和部署回归 50 项通过。截图位于 `.artifacts/renders/path-display-dialog.png`、`path-display-map.png`。均使用临时合成地图，不修改用户数据库或正式路径文件。
+
+2026-11-07 `CudaPathTests.PathPicking.cs` 验证实际窗口按钮隐藏/返回、同一 LN 多线路投影分别回填、选择后路径还原、拖动不误选、点击 LN 中心不代替投影、Esc 取消、重新打开窗口、重叠候选明确选择、关闭清理及地图变化取消。选择和显示专项 16 项、定位/编辑/连接/路径还原回归 47 项全部通过；报告位于 `.artifacts/test-results/path-picking/`，界面截图为 `.artifacts/renders/path-picking-dialog.png` 和 `path-picking-map.png`。
+
+`CudaPathTests.PathSession.cs` 验证关闭/显示后重新打开保留目录和具体位置选择、清除高亮不清缓存、临时移走结果清单仍能使用内存结果且服务读取数不增加、手动重新加载和失败后不恢复旧缓存，以及地图/目录变化后的失效。会话、投影选择和显示专项共 21 项通过，报告 `.artifacts/test-results/path-session/path-session.trx`。
