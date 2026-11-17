@@ -17,8 +17,8 @@ public sealed partial class MySqlLineRepository
         using var version = connection.CreateCommand();
         version.CommandText = "SELECT SchemaVersion FROM MapMetadata WHERE Id=1";
         var current = Convert.ToInt32(version.ExecuteScalar());
-        if (current is not (37 or 38 or CrossIntegerPending)) throw new InvalidOperationException("Cross 整数坐标架构版本不兼容。");
-        if (current == 38) { VerifyCrossIntegerCoordinates(connection); return; }
+        if (current is not (37 or 38 or 39 or CrossIntegerPending)) throw new InvalidOperationException("Cross 整数坐标架构版本不兼容。");
+        if (current is 38 or 39) { VerifyCrossIntegerCoordinates(connection); return; }
 
         // All map writers take the same schema lease. Save the complete map and
         // journal before retiring fractional identities; never round them into

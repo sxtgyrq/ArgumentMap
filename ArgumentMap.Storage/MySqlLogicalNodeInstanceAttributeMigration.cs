@@ -68,7 +68,7 @@ public sealed partial class MySqlLineRepository
     {
         using var version=connection.CreateCommand();version.CommandText="SELECT SchemaVersion FROM MapMetadata WHERE Id=1";
         var current=Convert.ToInt32(version.ExecuteScalar());
-        if(current is not(31 or 32 or 33 or 34 or 35 or 36 or 37 or 38 or LogicalNodeInstanceAttributesPending or LogicalNodeInstanceAttributeSetsPending or LogicalNodeInstanceAliasPending or LogicalNodeInstanceConjunctionPending))throw new InvalidOperationException("LN10 括号属性架构版本不兼容。");
+        if(current is not(31 or 32 or 33 or 34 or 35 or 36 or 37 or 38 or 39 or LogicalNodeInstanceAttributesPending or LogicalNodeInstanceAttributeSetsPending or LogicalNodeInstanceAliasPending or LogicalNodeInstanceConjunctionPending))throw new InvalidOperationException("LN10 括号属性架构版本不兼容。");
         var definitions=new[]{InstanceValueCheck,InstanceLogicCheck,InstanceAttributesCheck,InstanceLengthCheck,InstanceLogicLengthCheck};
         var names=definitions.Select(d=>d.Split(' ')[0]).ToArray();
         bool Exists(string name)
@@ -81,12 +81,12 @@ public sealed partial class MySqlLineRepository
             using var q=connection.CreateCommand();q.CommandText="SELECT CHARACTER_MAXIMUM_LENGTH FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=@db AND TABLE_NAME='LogicalNodes' AND COLUMN_NAME=@column";
             q.Parameters.AddWithValue("@db",DatabaseName);q.Parameters.AddWithValue("@column",column);return Convert.ToInt32(q.ExecuteScalar());
         }
-        if(current is 33 or 34 or 35 or 36 or 37 or 38)
+        if(current is 33 or 34 or 35 or 36 or 37 or 38 or 39)
         {
             using var q=connection.CreateCommand();q.CommandText="SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=@db AND EVENT_OBJECT_TABLE='LogicalNodes' AND ACTION_TIMING='BEFORE' AND ((TRIGGER_NAME='TR_LN10_Attributes_Insert' AND EVENT_MANIPULATION='INSERT') OR (TRIGGER_NAME='TR_LN10_Attributes_Update' AND EVENT_MANIPULATION='UPDATE'))";q.Parameters.AddWithValue("@db",DatabaseName);
             if(Convert.ToInt32(q.ExecuteScalar())!=2||!names.All(Exists)||Width("Value")!=LogicalNodeInstanceRules.ValueMaximum||Width("LogicLanguage")!=LogicalNodeInstanceRules.LogicMaximum)
                 throw new InvalidOperationException("缺少 LN10 属性隶属表达式、长度约束或数据库触发器，数据库架构不完整。");
-            if(current is 35 or 36 or 37 or 38)
+            if(current is 35 or 36 or 37 or 38 or 39)
             {
                 q.CommandText="SELECT ACTION_STATEMENT FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=@db AND TRIGGER_NAME IN ('TR_LN10_Attributes_Insert','TR_LN10_Attributes_Update')";
                 using var reader=q.ExecuteReader();

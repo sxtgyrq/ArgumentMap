@@ -15,7 +15,7 @@ public sealed partial class MySqlLineRepository
     {
         using var version=connection.CreateCommand();version.CommandText="SELECT SchemaVersion FROM MapMetadata WHERE Id=1";
         var current=Convert.ToInt32(version.ExecuteScalar());
-        if(current is not (36 or 37 or 38 or LogicalNodeNegationLogicPending))throw new InvalidOperationException("LN8 NOT 占位表达式架构版本不兼容。");
+        if(current is not (36 or 37 or 38 or 39 or LogicalNodeNegationLogicPending))throw new InvalidOperationException("LN8 NOT 占位表达式架构版本不兼容。");
         using var check=connection.CreateCommand();
         check.CommandText="SELECT c.CHECK_CLAUSE FROM information_schema.CHECK_CONSTRAINTS c JOIN information_schema.TABLE_CONSTRAINTS t ON t.CONSTRAINT_SCHEMA=c.CONSTRAINT_SCHEMA AND t.CONSTRAINT_NAME=c.CONSTRAINT_NAME WHERE t.CONSTRAINT_SCHEMA=@db AND t.TABLE_NAME='LogicalNodes' AND t.CONSTRAINT_NAME=@name AND t.CONSTRAINT_TYPE='CHECK' AND t.ENFORCED='YES'";
         check.Parameters.AddWithValue("@db",DatabaseName);var name=check.Parameters.AddWithValue("@name","CK_LN_RelationValue");
@@ -24,7 +24,7 @@ public sealed partial class MySqlLineRepository
             throw new InvalidOperationException("缺少完整的 LN8 关系符号约束，数据库架构不完整。");
         name.Value="CK_LN_RelationLogic";var logic=check.ExecuteScalar() as string;
         if(logic is null)throw new InvalidOperationException("缺少 LN8 固定逻辑语言约束，数据库架构不完整。");
-        if(current is 37 or 38)
+        if(current is 37 or 38 or 39)
         {
             if(!logic.Contains("C2AC283F29",StringComparison.OrdinalIgnoreCase)||!logic.Contains("case",StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("LN8 NOT 占位表达式约束尚未完整升级，数据库架构不完整。");

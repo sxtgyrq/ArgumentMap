@@ -88,7 +88,7 @@ CREATE TABLE IF NOT EXISTS LogicalNodes (
     CONSTRAINT CK_LN_Logic6Required CHECK (SideLength<>6 OR REGEXP_LIKE(LogicLanguage,'[^[:space:]]','c')),
     CONSTRAINT CK_LN_Logic12Required CHECK (SideLength<>12 OR REGEXP_LIKE(LogicLanguage,'[^[:space:]]','c')),
     CONSTRAINT CK_LN_BranchValue CHECK (SideLength<>4 OR CONVERT(`Value` USING binary) IN (_binary'True',_binary'False')),
-    CONSTRAINT CK_LN_RelationValue CHECK (SideLength<>8 OR CONVERT(`Value` USING binary) IN (X'3D',X'E28692',X'E28694',X'E28A87',X'E28A8B',X'E28A86',X'E28A8A',X'C2AC')),
+    CONSTRAINT CK_LN_RelationValue CHECK (SideLength<>8 OR CONVERT(`Value` USING binary) IN (X'3D',X'E28692',X'E28694',X'E28A87',X'E28A8B',X'E28A86',X'E28A8A',X'C2AC',X'7B',X'7D')),
     CONSTRAINT CK_LN_RelationLogic CHECK (SideLength<>8 OR CONVERT(LogicLanguage USING binary)=CASE WHEN CONVERT(`Value` USING binary)=X'C2AC' THEN X'C2AC283F29' ELSE CONVERT(`Value` USING binary) END),
     UpdatedAt DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     CONSTRAINT CK_LN_Value12Upper CHECK (SideLength<>12 OR CONVERT(`Value` USING binary)=CONVERT(UPPER(`Value`) USING binary)),

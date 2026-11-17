@@ -140,7 +140,7 @@ LN10 父节点资格补充：仅含至少一个 ASCII 英文字母（A–Z／a�
 
 LogicalNodeInstanceNavigationTests 覆盖 LN10 的“定位所属 LN12”：按 value 匹配而非自定义 logic、读取父节点移动后的最新坐标、跨所有者只读定位、按 E 返回保留草稿、修改中的实例值、混合文字和旧中文实例、空值禁用、目标缺失/改名/重复、登录失效、单次查询与过期响应拦截。实际按钮及主窗口导航走完整 WPF 路径，确认查询不写地图，并保存渲染图 ln10-locate-parent.png。本项仅改客户端，使用已有 GetLogicalNodes 认证接口，无需 Server 或数据库升级。
 
-LN8 八种符号（=、→、↔、¬、⊇、⊋、⊆、⊊）：LogicalNodeRelationTests / LogicalNodeRelationLogicTests 覆盖值与逻辑语言同步、重复、导入补齐/显式不一致拒绝和八选项 UI；LogicalNodeClipboardTests 覆盖四种新符号的键盘、编辑菜单和 LN 菜单鼠标落点，MySQL 双账号粘贴覆盖故障完整回滚与 LoginCode 失效。LogicalNodeSetRelationMySqlTests 验证 SQL 二进制约束、HTTP 新增修改、导入故障回滚、跨 Server 并发重复/几何冲突，以及 27→28 自动升级、DDL 前中断和发布失败后的 2701 关闭标记与重试，全部使用独立 GUID 测试数据库。
+LN8 十种符号（=、→、↔、¬、⊇、⊋、⊆、⊊、{、}）：LogicalNodeRelationTests / LogicalNodeRelationLogicTests 覆盖值与逻辑语言同步、重复、导入补齐/显式不一致拒绝和十选项 UI；LogicalNodeClipboardTests 覆盖四种新符号的键盘、编辑菜单和 LN 菜单鼠标落点，MySQL 双账号粘贴覆盖故障完整回滚与 LoginCode 失效。LogicalNodeSetRelationMySqlTests 验证 SQL 二进制约束、HTTP 新增修改、导入故障回滚、跨 Server 并发重复/几何冲突，以及 27→28 自动升级、DDL 前中断和发布失败后的 2701 关闭标记与重试，全部使用独立 GUID 测试数据库。
 
 LogicalNodeLabelVisibilityTests 覆盖 LN4/6/8/10/12/18 标签水平居中及中心点下方 0.5em 顶部间距、缩放后段落宽度不超过正方形、长标识符和中文换行、禁用省略及四行截断、70% 透明背景的像素混合、外溢标签的显示/隐藏点击范围、导入预览和菜单开关。渲染图 ln-centered-wrapped-labels.png 与 ln-centered-wrapped-import.png 包含六种尺寸，测试断言节点全部在屏幕内，人工核对水平居中、顶部间距、换行与线路透出。
 
@@ -210,3 +210,5 @@ LogicalNodeNegationLogicMySqlTests 使用隔离 GUID 库验证真实 v36 格式�
 2026-11-07 `CudaPathTests.PathPicking.cs` 验证实际窗口按钮隐藏/返回、同一 LN 多线路投影分别回填、选择后路径还原、拖动不误选、点击 LN 中心不代替投影、Esc 取消、重新打开窗口、重叠候选明确选择、关闭清理及地图变化取消。选择和显示专项 16 项、定位/编辑/连接/路径还原回归 47 项全部通过；报告位于 `.artifacts/test-results/path-picking/`，界面截图为 `.artifacts/renders/path-picking-dialog.png` 和 `path-picking-map.png`。
 
 `CudaPathTests.PathSession.cs` 验证关闭/显示后重新打开保留目录和具体位置选择、清除高亮不清缓存、临时移走结果清单仍能使用内存结果且服务读取数不增加、手动重新加载和失败后不恢复旧缓存，以及地图/目录变化后的失效。会话、投影选择和显示专项共 21 项通过，报告 `.artifacts/test-results/path-session/path-session.trx`。
+
+LN8 集合括号（架构 39）：LogicalNodeSetBracketMySqlTests 验证 38→39 升级、3801 中断重试、旧数据与撤销保留、HTTP 新增/编辑/重启持久化、SQL 拒绝无效符号及不一致 logic、位置表恢复不缩减符号白名单、当前约束损坏提前拒绝。使用独立 GUID 测试数据库。LogicalNodeRelationTests 与 LogicalNodeRelationLogicTests 增加左右括号的 WPF 选择保存、导入及逻辑语言同步用例。

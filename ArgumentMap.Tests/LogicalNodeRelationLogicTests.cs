@@ -13,7 +13,7 @@ namespace ArgumentMap.Tests;
 [TestClass,TestCategory("Unit")]
 public sealed class LogicalNodeRelationLogicTests
 {
-    [TestMethod,DataRow("="),DataRow("→"),DataRow("⊇"),DataRow("⊋"),DataRow("⊆"),DataRow("⊊"),DataRow("↔"),DataRow("¬")]
+    [TestMethod,DataRow("="),DataRow("→"),DataRow("⊇"),DataRow("⊋"),DataRow("⊆"),DataRow("⊊"),DataRow("↔"),DataRow("¬"),DataRow("{"),DataRow("}")]
     public void ServerAlwaysDerivesLogicFromSelectedValue_IncludingOldClientsWithoutLogic(string value)
     {
         var map=new TestMap();var node=LogicalNodeRelationTests.Add(map.Repository,value:value,logic:"old custom logic");
@@ -39,7 +39,7 @@ public sealed class LogicalNodeRelationLogicTests
         Assert.AreEqual(before,map.Snapshot());
     }
 
-    [TestMethod,DataRow("="),DataRow("→"),DataRow("⊇"),DataRow("⊋"),DataRow("⊆"),DataRow("⊊"),DataRow("↔"),DataRow("¬")]
+    [TestMethod,DataRow("="),DataRow("→"),DataRow("⊇"),DataRow("⊋"),DataRow("⊆"),DataRow("⊊"),DataRow("↔"),DataRow("¬"),DataRow("{"),DataRow("}")]
     public void ImportFillsMissingOrEmptyLogic_ButRejectsAnExplicitMismatchBeforeAnyWrite(string value)
     {
         var document=LogicalNodeRulesAuditTests.MixedDocument();document["ln"]![5]!["value"]=value;

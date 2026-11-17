@@ -24,11 +24,11 @@ public sealed class LogicalNodeRelationTests
     {var result=new LogicalNodeService(repository).Create(new("owner",x,y,8,new(){Value=value,LogicLanguage=logic,Info="关系说明"}));Assert.IsTrue(result.Success,result.Message);return result.Data!;}
 
     [TestMethod]
-    public void AllEightSymbolsRepeatWithoutGlobalCountLimit_LogicIsGeneratedFromValue_AndDefaultIsEquality()
+    public void AllTenSymbolsRepeatWithoutGlobalCountLimit_LogicIsGeneratedFromValue_AndDefaultIsEquality()
     {
         var map=new TestMap();var service=new LogicalNodeService(map.Repository);
-        for(var i=0;i<400;i++)Add(map.Repository,20.5m+(i%30)*20,20.5m+(i/30)*20,new[]{"=","→","↔","¬","⊇","⊋","⊆","⊊"}[i%8],"P");
-        var all=service.GetAll().Data!;Assert.AreEqual(400,all.Length);foreach(var value in new[]{"=","→","↔","¬","⊇","⊋","⊆","⊊"})Assert.AreEqual(50,all.Count(n=>n.Properties.Value==value));Assert.IsTrue(all.All(n=>n.Properties.LogicLanguage==LogicalNodeRelationRules.Expression(n.Properties.Value)));
+        for(var i=0;i<400;i++)Add(map.Repository,20.5m+(i%30)*20,20.5m+(i/30)*20,new[]{"=","→","↔","¬","⊇","⊋","⊆","⊊","{","}"}[i%10],"P");
+        var all=service.GetAll().Data!;Assert.AreEqual(400,all.Length);foreach(var value in new[]{"=","→","↔","¬","⊇","⊋","⊆","⊊","{","}"})Assert.AreEqual(40,all.Count(n=>n.Properties.Value==value));Assert.IsTrue(all.All(n=>n.Properties.LogicLanguage==LogicalNodeRelationRules.Expression(n.Properties.Value)));
         var created=service.Create(new("owner",800.5m,800.5m,8,new()));Assert.IsTrue(created.Success,created.Message);Assert.AreEqual("=",created.Data!.Properties.Value);Assert.AreEqual("=",created.Data.Properties.LogicLanguage);
     }
 
@@ -66,7 +66,7 @@ public sealed class LogicalNodeRelationTests
         var before=map.Snapshot();var result=new LogicalNodeService(map.Repository).Create(new("owner",x,y,8,new()));Assert.IsFalse(result.Success);Assert.AreEqual(before,map.Snapshot());
     }
 
-    [TestMethod,DataRow("="),DataRow("→"),DataRow("⊇"),DataRow("⊋"),DataRow("⊆"),DataRow("⊊"),DataRow("↔"),DataRow("¬")]
+    [TestMethod,DataRow("="),DataRow("→"),DataRow("⊇"),DataRow("⊋"),DataRow("⊆"),DataRow("⊊"),DataRow("↔"),DataRow("¬"),DataRow("{"),DataRow("}")]
     public void ImportPreviewAndCommitFillMatchingLogic_AndRejectInvalidWholeBatch(string value)
     {
         var map=new TestMap();var service=new FlowDiagramService(map.Repository);
@@ -77,8 +77,8 @@ public sealed class LogicalNodeRelationTests
         document["ln"]![0]!["value"]=value;document["ln"]![0]!["logic"]=null;Assert.IsFalse(FlowDiagramLanguage.Parse(document.ToJsonString()).Success);
     }
 
-    [STATestMethod,DataRow("⊊"),DataRow("↔"),DataRow("¬")]
-    public void F5ContinuousCreation_DefaultEquality_AndEditHasExactlyEightOptionsWithoutEndpointSelectors(string chosenValue)
+    [STATestMethod,DataRow("⊊"),DataRow("↔"),DataRow("¬"),DataRow("{"),DataRow("}")]
+    public void F5ContinuousCreation_DefaultEquality_AndEditHasExactlyTenOptionsWithoutEndpointSelectors(string chosenValue)
     {
         var chooser=new LogicalNodeSizeWindow(false);int selected=0;chooser.SizeSelected+=size=>selected=size;
         ((Button)chooser.FindName("Size8Button")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Assert.AreEqual(8,selected);
@@ -87,10 +87,10 @@ public sealed class LogicalNodeRelationTests
         var node=new LogicalNodeService(handler.Repository).GetAll().Data!.First();var window=new LogicalNodeWindow(client,"owner",new(),node);
         try
         {
-            var values=(ComboBox)window.FindName("RelationValueInput");Assert.AreEqual(Visibility.Visible,values.Visibility);CollectionAssert.AreEqual(new[]{"=","→","↔","¬","⊇","⊋","⊆","⊊"},values.Items.OfType<ComboBoxItem>().Select(i=>(string)i.Tag).ToArray());
+            var values=(ComboBox)window.FindName("RelationValueInput");Assert.AreEqual(Visibility.Visible,values.Visibility);CollectionAssert.AreEqual(new[]{"=","→","↔","¬","⊇","⊋","⊆","⊊","{","}"},values.Items.OfType<ComboBoxItem>().Select(i=>(string)i.Tag).ToArray());
             Assert.AreEqual(Visibility.Collapsed,((TextBox)window.FindName("ValueInput")).Visibility);Assert.AreEqual(Visibility.Collapsed,((ComboBox)window.FindName("BranchValueInput")).Visibility);Assert.IsFalse(((StackPanel)window.FindName("GeometryPanel")).IsEnabled);
             var logic=(TextBox)window.FindName("LogicInput");Assert.IsTrue(logic.IsReadOnly);Assert.AreEqual("=",logic.Text);
-            foreach(var value in new[]{"=","→","↔","¬","⊇","⊋","⊆","⊊"}){values.SelectedValue=value;Assert.AreEqual(LogicalNodeRelationRules.Expression(value),logic.Text);}values.SelectedValue=chosenValue;((Button)window.FindName("SaveButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            foreach(var value in new[]{"=","→","↔","¬","⊇","⊋","⊆","⊊","{","}"}){values.SelectedValue=value;Assert.AreEqual(LogicalNodeRelationRules.Expression(value),logic.Text);}values.SelectedValue=chosenValue;((Button)window.FindName("SaveButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             var saved=new LogicalNodeService(handler.Repository).GetAll().Data!.Single(n=>n.Code==node.Code);Assert.AreEqual(chosenValue,saved.Properties.Value);Assert.AreEqual(LogicalNodeRelationRules.Expression(chosenValue),saved.Properties.LogicLanguage);
             if(chosenValue=="¬")
             {
