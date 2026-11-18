@@ -34,9 +34,14 @@ public static class PublishedMapReader
         var manifestBytes = File.ReadAllBytes(manifestPath);
         using var manifest = ParseJson(manifestBytes, "manifest.json");
         var root = manifest.RootElement;
+        var formatVersion = root.GetProperty("FormatVersion").GetInt32();
+        var schemaVersion = root.GetProperty("SchemaVersion").GetInt32();
+        // Schema 39 only adds LN8 set delimiters. Road/Cross/FP geometry and
+        // the export format remain compatible with schema 38. Keep an explicit
+        // allowlist so future schema changes still require a compatibility review.
         if (root.GetProperty("Producer").GetString() != "ArgumentMap.Export" ||
-            root.GetProperty("FormatVersion").GetInt32() != 2 || root.GetProperty("SchemaVersion").GetInt32() != 38)
-            Fail("仅支持 ArgumentMap.Export 格式 2、数据库架构 38 的发布文件，请重新导出。");
+            formatVersion != 2 || schemaVersion is not (38 or 39))
+            Fail($"仅支持 ArgumentMap.Export 格式 2、数据库架构 38 或 39 的发布文件；当前格式 {formatVersion}、架构 {schemaVersion}。请确认导出工具与路径程序版本兼容。");
         if (!DateTimeOffset.TryParse(root.GetProperty("CapturedAtUtc").GetString(), CultureInfo.InvariantCulture,
                 DateTimeStyles.RoundtripKind, out _)) Fail("导出时间无效。");
 

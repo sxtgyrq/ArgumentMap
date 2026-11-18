@@ -4,6 +4,8 @@
 
 ## 运行
 
+读取器支持导出格式 2、数据库架构 38 和 39。架构 39 仅增加 LN8 集合括号，路径使用的道路、Cross 和 FP 格式保持兼容；其他架构仍须明确验证后才能接入。版本兼容不会跳过文件清单、SHA-256、几何及连通性检查。
+
 先在 WPF 中完成 K/J 并保存地图，再运行 `E:\project\ArgumentMap\Export.cmd` 导出数据。
 
 双击 `E:\project\ArgumentMap\CalculatePaths.cmd`，或运行：

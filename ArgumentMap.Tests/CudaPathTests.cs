@@ -377,6 +377,40 @@ public sealed partial class CudaPathTests
     }
 
     [TestMethod, TestCategory("Integration")]
+    [DataRow(38), DataRow(39)]
+    public void ExportRoundTrip_CompatibleSchemasReachConnectivityAndPathCalculation(int schemaVersion)
+    {
+        var input = PublishFixture(TwoFpRoad(true));
+        var manifestPath = Path.Combine(input, "manifest.json");
+        var manifest = JsonNode.Parse(File.ReadAllBytes(manifestPath))!.AsObject();
+        manifest["SchemaVersion"] = schemaVersion;
+        File.WriteAllBytes(manifestPath, JsonSerializer.SerializeToUtf8Bytes(manifest));
+        var graph = PathGraphBuilder.Build(PublishedMapReader.Read(input));
+        Assert.IsTrue(PathGraphReachabilityChecker.Check(graph).IsConnected);
+        using var solver = new CpuPathSolver();
+        var start = FindFp(graph, NodeA, RoadA);
+        var end = FindFp(graph, NodeB, RoadA);
+        Assert.AreNotEqual(long.MaxValue, solver.Solve(graph, start).Distances[end]);
+        // Accepting a schema must not bypass integrity validation.
+        File.AppendAllText(Path.Combine(input, $"road/{RoadA}_0.txt"), " ");
+        Assert.ThrowsExactly<MapValidationException>(() => PublishedMapReader.Read(input));
+    }
+
+    [TestMethod, TestCategory("Integration")]
+    [DataRow(2, 37), DataRow(2, 40), DataRow(1, 39), DataRow(3, 39)]
+    public void ExportRoundTrip_UnknownSchemaOrFormatStillRejected(int formatVersion, int schemaVersion)
+    {
+        var input = PublishFixture(TwoFpRoad(true));
+        var manifestPath = Path.Combine(input, "manifest.json");
+        var manifest = JsonNode.Parse(File.ReadAllBytes(manifestPath))!.AsObject();
+        manifest["SchemaVersion"] = schemaVersion;
+        manifest["FormatVersion"] = formatVersion;
+        File.WriteAllBytes(manifestPath, JsonSerializer.SerializeToUtf8Bytes(manifest));
+        var error = Assert.ThrowsExactly<MapValidationException>(() => PublishedMapReader.Read(input));
+        StringAssert.Contains(error.Message, $"当前格式 {formatVersion}、架构 {schemaVersion}");
+    }
+
+    [TestMethod, TestCategory("Integration")]
     public void ExportRoundTrip_ModifiedPayloadFailsManifestHashCheck()
     {
         var input = PublishFixture(TwoFpRoad(true));
